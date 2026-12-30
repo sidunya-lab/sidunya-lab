@@ -1,0 +1,35 @@
+name: Refresh profile dashboard
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/render.py'
+      - '.github/workflows/profile.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-dashboard
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate public-data-only SVG panels
+        run: python3 scripts/render.py
+      - name: Commit only generated SVG files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/activity-dark.svg assets/activity-light.svg assets/overview-dark.svg assets/overview-light.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh public GitHub dashboard"
+            git push
+          fi
